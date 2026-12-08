@@ -1,45 +1,56 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="ru">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-
-    <link rel="icon" href="{% static 'img/fav/favicon.ico' %}" type="image/x-icon">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/fav/apple-touch-icon.png' %}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/fav/favicon-32x32.png' %}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'img/fav/favicon-16x16.png' %}">
-
-    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
-    <title>Остров отчаянья. 25 октября 1659 года</title>
-  </head>
-  <body>
-    <header>
-      <nav class="navbar navbar-light" style="background-color: lightskyblue">
-        <div class="container">
-          <a class="navbar-brand" href="index.html">
-            <img src="{% static 'img/logo.png' %}" width="30" height="30" class="d-inline-block align-top" alt="">
-            Блогикум
-          </a>
-          <ul class="nav nav-pills">
-            <li class="nav-item"><a class="nav-link" href="index.html">Лента записей</a></li>
-            <li class="nav-item"><a class="nav-link" href="about.html">О проекте</a></li>
-            <li class="nav-item"><a class="nav-link" href="rules.html">Наши правила</a></li>
-          </ul>
-        </div>
-      </nav>
-    </header>
-  <main class="container py-5">
-    <article>
-        <h1>{{ post.location }} — {{ post.date }}</h1>
-        <p>Категория: <a href="{% url 'blog:category_posts' post.category %}">{{ post.category }}</a></p>
-        <p>{{ post.text }}</p>
-        <a href="{% url 'blog:index' %}">← Вернуться к ленте</a>
-    </article>
-</main>
-
-<footer class="border-top text-center py-3">
-    <p>© Блогикум</p>
-</footer>
-</body>
-</html>
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — Блогикум{% endblock %}
+{% block content %}
+  <article class="reading">
+    <a class="back" href="{% url 'blog:index' %}">← Все истории</a>
+    <div class="meta">
+      <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category.title }}</a>
+      <time datetime="{{ post.pub_date|date:'c' }}">{{ post.pub_date|date:"d E Y" }}</time>
+    </div>
+    <h1>{{ post.title }}</h1>
+    <p class="byline">{{ post.author.username }}{% if post.location %} · {{ post.location }}{% endif %}{% if not post.is_published %} · Черновик{% endif %}
+    </p>
+    <div class="prose">{{ post.text|linebreaks }}</div>
+    <div class="actions">
+      {% if user == post.author %}
+        <a href="{% url 'blog:post_edit' post.pk %}">Редактировать</a>
+        <a href="{% url 'blog:post_delete' post.pk %}">Удалить</a>
+      {% endif %}
+      {% if user.is_authenticated and post.is_published %}
+        <form method="post" action="{% url 'blog:bookmark_toggle' post.pk %}">
+          {% csrf_token %}
+          <button class="button small">
+            {% if saved %}Убрать из избранного{% else %}В избранное +{% endif %}
+          </button>
+        </form>
+      {% endif %}
+    </div>
+    <section class="comments">
+      <h2>Обсудим?</h2>
+      {% for comment in comments %}
+        <article class="comment">
+          <div class="meta">
+            <b>{{ comment.author.username }}</b>
+            <time>{{ comment.created_at|date:"d M, H:i" }}</time>
+          </div>
+          <p>{{ comment.text|linebreaksbr }}</p>
+          {% if user == comment.author %}
+            <form method="post" action="{% url 'blog:delete_comment' comment.pk %}">
+              {% csrf_token %}
+              <button class="text-button">Удалить</button>
+            </form>
+          {% endif %}
+        </article>
+      {% empty %}
+        <p>Начните разговор — пока комментариев нет.</p>
+      {% endfor %}
+      {% if user.is_authenticated and post.is_published %}
+        <form method="post" action="{% url 'blog:add_comment' post.pk %}">
+          {% csrf_token %}{{ comment_form.as_p }}<button class="button">Отправить ↗</button>
+        </form>
+      {% else %}
+        <a href="{% url 'login' %}">Войдите, чтобы оставить комментарий</a>
+      {% endif %}
+    </section>
+  </article>
+{% endblock %}

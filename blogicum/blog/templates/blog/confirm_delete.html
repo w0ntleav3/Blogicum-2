@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+  <section class="form-page">
+    <h1>Удалить запись?</h1>
+    <p>«{{ post.title }}» и комментарии к ней будут удалены.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button class="button">Удалить</button>
+      <a href="{{ post.get_absolute_url }}">Вернуться к записи</a>
+    </form>
+  </section>
+{% endblock %}

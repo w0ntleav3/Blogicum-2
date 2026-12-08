@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Блогикум{% endblock %}
+{% block content %}
+  <section class="form-page">
+    <span class="eyebrow">БЛОГИКУМ / ЛИЧНОЕ</span>
+    <h1>{{ title }}</h1>
+    <form method="post">
+      {% csrf_token %}{{ form.as_p }}<button class="button">Сохранить ↗</button>
+    </form>
+  </section>
+{% endblock %}

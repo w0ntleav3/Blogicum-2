@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Войти — Блогикум{% endblock %}
+{% block content %}
+  <section class="form-page">
+    <span class="eyebrow">РАДЫ ВАС ВИДЕТЬ</span>
+    <h1>С возвращением.</h1>
+    <form method="post">
+      {% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}">
+      <button class="button">Войти ↗</button>
+    </form>
+    <p>Ещё нет аккаунта? <a href="{% url 'blog:register' %}">Зарегистрироваться</a>
+    </p>
+  </section>
+{% endblock %}

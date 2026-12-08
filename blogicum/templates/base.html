@@ -1,0 +1,54 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Блогикум — место для историй, идей и маленьких открытий.">
+    <title>
+      {% block title %}Блогикум — истории рядом{% endblock %}
+    </title>
+    <link rel="stylesheet" href="{% static 'css/blog.css' %}">
+    <link rel="alternate" type="application/rss+xml" title="Блогикум" href="{% url 'rss' %}">
+  </head>
+  <body>
+    <a class="skip" href="#content">К содержимому</a>
+    <header class="header">
+      <a class="brand" href="{% url 'blog:index' %}">
+        <span class="brand-icon">б.</span>блогикум<span class="brand-dot">®</span>
+      </a>
+      <nav aria-label="Главная навигация">
+        <a href="{% url 'blog:index' %}">Истории</a>
+        <a href="{% url 'pages:about' %}">О проекте</a>
+        {% if user.is_authenticated %}
+          <a href="{% url 'blog:bookmarks' %}">Избранное</a>
+          <a href="{% url 'blog:my_posts' %}">Мои записи</a>
+          <a class="button small" href="{% url 'blog:post_create' %}">Написать ↗</a>
+          <form class="inline" action="{% url 'logout' %}" method="post">
+            {% csrf_token %}
+            <button class="text-button">Выйти</button>
+          </form>
+        {% else %}
+          <a href="{% url 'login' %}">Войти</a>
+          <a class="button small" href="{% url 'blog:register' %}">Присоединиться ↗</a>
+        {% endif %}
+      </nav>
+    </header>
+    <main id="content">
+      {% for message in messages %}
+        <div class="notice" role="status">{{ message }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer>
+      <a class="brand" href="{% url 'blog:index' %}">блогикум.</a>
+      <span>Место, где повседневное становится историей.</span>
+      <div>
+        <a href="{% url 'pages:rules' %}">Правила</a>
+        <a href="{% url 'rss' %}">RSS ↗</a>
+        <a href="{% url 'swagger-ui' %}">API ↗</a>
+        <a href="https://github.com/w0ntleav3/Blogicum-2">GitHub ↗</a>
+      </div>
+    </footer>
+  </body>
+</html>

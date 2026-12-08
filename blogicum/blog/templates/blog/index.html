@@ -1,55 +1,96 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="{% static 'img/fav/favicon.ico' %}" type="image/x-icon">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'img/fav/apple-touch-icon.png' %}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'img/fav/favicon-32x32.png' %}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'img/fav/favicon-16x16.png' %}">
-    <link rel="stylesheet" href="{% static 'css/bootstrap.min.css' %}">
-    <title>Лента записей</title>
-</head>
-<body>
-<header>
-    <nav class="navbar navbar-light" style="background-color: lightskyblue">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'blog:index' %}">
-                <img src="{% static 'img/logo.png' %}" width="30" height="30" class="d-inline-block align-top" alt="">
-                Блогикум
-            </a>
-            <ul class="nav nav-pills">
-                <li class="nav-item"><a class="nav-link active" href="{% url 'blog:index' %}">Лента записей</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'pages:about' %}">О проекте</a></li>
-                <li class="nav-item"><a class="nav-link" href="{% url 'pages:rules' %}">Наши правила</a></li>
-            </ul>
-        </div>
-    </nav>
-</header>
-
-<main>
-    <div class="container py-5">
-        <h1>Лента записей</h1>
-        {% for post in posts %}
-        <article>
-            <ul>
-                <li>Место: {{ post.location }}</li>
-                <li>Дата: {{ post.date }}</li>
-                <li>Категория: <a href="{% url 'blog:category_posts' post.category %}">{{ post.category }}</a></li>
-            </ul>
-            <p>{{ post.text|truncatewords:20 }}</p>
-            <a href="{% url 'blog:post_detail' post.id %}">Читать полностью</a>
-        </article>
-        <hr>
-        {% empty %}
-        <p>Постов пока нет.</p>
-        {% endfor %}
+{% extends "base.html" %}
+{% block content %}
+  <section class="hero">
+    <div class="eyebrow">
+      <span class="status-dot">
+      </span> ЛИЧНЫЕ ИСТОРИИ · ОБЩИЕ ОТКРЫТИЯ</div>
+    <h1>
+      {% if category %}{{ category.title }}{% elif heading %}{{ heading }}{% else %}Есть что<br>рассказать<span class="accent">.</span>
+      {% endif %}
+    </h1>
+    <div class="hero-bottom">
+      <p>
+        {% if category %}{{ category.description }}{% elif heading %}Истории, к которым хочется вернуться.{% else %}Мысли вслух, новые места и маленькие победы.<br>Собираем жизнь в истории — по одной за раз.{% endif %}
+      </p>
+      <span class="hero-note">Слова остаются.<br>Начни со своих. ↙</span>
     </div>
-</main>
-
-<footer class="border-top text-center py-3">
-    <p>© Блогикум</p>
-</footer>
-</body>
-</html>
+  </section>
+  <section class="stories" aria-label="Публикации">
+    <div class="section-top">
+      <div>
+        <span class="eyebrow">ЖУРНАЛ</span>
+        <h2>
+          {% if q %}Результаты поиска{% else %}Свежие записи{% endif %}
+          <span class="count">{{ page_obj.paginator.count }}</span>
+        </h2>
+      </div>
+      <form class="search" role="search">
+        <label class="sr-only" for="q">Поиск записей</label>
+        <input id="q" name="q" value="{{ q }}" placeholder="Найти что-нибудь…" maxlength="200">
+        <button aria-label="Найти">↗</button>
+      </form>
+    </div>
+    <div class="categories">
+      <a class="{% if not category %}selected{% endif %}" href="{% url 'blog:index' %}">Все истории</a>
+      {% for item in categories %}
+        <a class="{% if category == item %}selected{% endif %}" href="{% url 'blog:category_posts' item.slug %}">{{ item.title }}</a>
+      {% endfor %}
+    </div>
+    <div class="grid">
+      {% for post in page_obj %}
+        <article class="card">
+          <div class="card-art art-{{ post.id|divisibleby:2|yesno:'even,odd' }}" aria-hidden="true">
+            <span>{{ post.category.title|first }}</span>
+            <div class="orbit">
+            </div>
+            <small>ЗАМЕТКИ ОБО ВСЁМ</small>
+          </div>
+          <div class="card-body">
+            <div class="meta">
+              <a href="{% url 'blog:category_posts' post.category.slug %}">{{ post.category.title }}</a>
+              <time datetime="{{ post.pub_date|date:'c' }}">{{ post.pub_date|date:"d M Y" }}</time>
+            </div>
+            <h3>
+              <a href="{{ post.get_absolute_url }}">{{ post.title }}</a>
+            </h3>
+            {% if not post.is_published %}
+              <span class="draft">Черновик</span>
+            {% endif %}
+            <p>{{ post.text|truncatewords:24 }}</p>
+            <div class="card-foot">
+              <span>
+                <span class="avatar">{{ post.author.username|first|upper }}</span>{{ post.author.username }}</span>
+              <a href="{{ post.get_absolute_url }}" aria-label="Читать {{ post.title }}">{{ post.comment_count }} комм. ↗</a>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty">
+          <h3>Пока тихо.</h3>
+          <p>
+            {% if q %}Попробуйте другой запрос.{% else %}Здесь будет первая история. Возможно, ваша.{% endif %}
+          </p>
+          <a href="{% url 'blog:post_create' %}">Написать запись ↗</a>
+        </div>
+      {% endfor %}
+    </div>
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Страницы">
+        {% if page_obj.has_previous %}
+          <a href="?q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">← Назад</a>
+        {% endif %}
+        <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?q={{ q|urlencode }}&page={{ page_obj.next_page_number }}">Дальше →</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </section>
+  <section class="invite">
+    <div>
+      <span class="eyebrow">ВАША СЛЕДУЮЩАЯ ГЛАВА</span>
+      <h2>Большие истории<br>начинаются с одной строки.</h2>
+    </div>
+    <a class="button" href="{% url 'blog:post_create' %}">Написать свою ↗</a>
+  </section>
+{% endblock %}

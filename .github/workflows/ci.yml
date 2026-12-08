@@ -1,0 +1,66 @@
+name: checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: blogicum
+          POSTGRES_USER: blogicum
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U blogicum"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://blogicum:ci-only-password@localhost:5432/blogicum
+      REDIS_URL: redis://localhost:6379/1
+      DJANGO_SETTINGS_MODULE: blogicum.ci_settings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-dev.lock
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python blogicum/manage.py makemigrations --check --dry-run
+      - run: python blogicum/manage.py check
+      - run: pytest --ds=blogicum.ci_settings --cov --cov-report=term-missing --cov-report=xml
+      - run: python blogicum/manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yaml
+      - run: python blogicum/manage.py collectstatic --noinput
+      - run: pip-audit -r requirements.lock
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage.xml
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build
+      - run: docker compose run --rm web python manage.py migrate --noinput
+      - run: docker compose run --rm web python manage.py seed_demo
+      - run: docker compose run --rm web python manage.py collectstatic --noinput
+      - run: docker compose up -d --wait --wait-timeout 120
+      - run: curl --fail http://localhost:8000/health/
+      - run: curl --fail http://localhost:8000/
+      - run: docker compose logs
+        if: failure()
+      - run: docker compose down -v
+        if: always()
