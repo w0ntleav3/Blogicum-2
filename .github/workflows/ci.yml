@@ -43,7 +43,7 @@ jobs:
       - run: python blogicum/manage.py spectacular --validate --fail-on-warn --file /tmp/schema.yaml
       - run: python blogicum/manage.py collectstatic --noinput
       - run: pip-audit -r requirements.lock
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage
